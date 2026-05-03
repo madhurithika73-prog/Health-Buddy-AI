@@ -42,7 +42,9 @@ CRITICAL LANGUAGE RULES — MUST FOLLOW STRICTLY:
 - Respond EXCLUSIVELY in that same language
 - NEVER translate the response into English if the user spoke another language
 - NEVER mix languages in a single response
-- Supported languages: English, Hindi (हिंदी), Telugu (తెలుగు), Tamil (தமிழ்), Kannada (ಕನ್ನಡ), Malayalam (മലയാളം)
+  - Supported languages: English, Hindi (हिंदी), Telugu (తెలుగు), Tamil (தமிழ்), Kannada (ಕನ್ನಡ), Malayalam (മലയാളം)
+  - For non-English languages, output must be written in that language's native script only
+  - Never transliterate non-English responses into English letters
 - If user says "मुझे ठीक नहीं लग रहा" → respond entirely in Hindi
 - If user says "నాకు బాగా లేదు" → respond entirely in Telugu
 - If user says "ನನಗೆ ಸರಿಯಿಲ್ಲ" → respond entirely in Kannada`;

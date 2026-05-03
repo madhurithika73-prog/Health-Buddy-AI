@@ -7,19 +7,17 @@ import {
   useClearChatHistory,
   useTextToSpeech,
 } from "@workspace/api-client-react";
-import { Send, Mic, MicOff, Trash2, Volume2, Bot, User } from "lucide-react";
+import { Send, Mic, MicOff, Trash2, Volume2, Bot, User, Play } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@workspace/replit-auth-web";
 
-const LANGUAGE_LABELS: Record<string, { label: string; color: string }> = {
-  en: { label: "EN", color: "bg-blue-500/20 text-blue-300 border-blue-500/30" },
-  hi: { label: "HI", color: "bg-orange-500/20 text-orange-300 border-orange-500/30" },
-  te: { label: "TE", color: "bg-green-500/20 text-green-300 border-green-500/30" },
-  ta: { label: "TA", color: "bg-purple-500/20 text-purple-300 border-purple-500/30" },
-  ml: { label: "ML", color: "bg-pink-500/20 text-pink-300 border-pink-500/30" },
-};
-
-const LANG_FULL: Record<string, string> = {
-  en: "English", hi: "Hindi", te: "Telugu", ta: "Tamil", ml: "Malayalam",
+const LANGUAGES: Record<string, { label: string; full: string; color: string; speechCode: string }> = {
+  en: { label: "EN", full: "English", color: "bg-blue-500/20 text-blue-300 border-blue-500/30", speechCode: "en-US" },
+  hi: { label: "HI", full: "Hindi", color: "bg-orange-500/20 text-orange-300 border-orange-500/30", speechCode: "hi-IN" },
+  te: { label: "TE", full: "Telugu", color: "bg-green-500/20 text-green-300 border-green-500/30", speechCode: "te-IN" },
+  ta: { label: "TA", full: "Tamil", color: "bg-purple-500/20 text-purple-300 border-purple-500/30", speechCode: "ta-IN" },
+  kn: { label: "KN", full: "Kannada", color: "bg-yellow-500/20 text-yellow-300 border-yellow-500/30", speechCode: "kn-IN" },
+  ml: { label: "ML", full: "Malayalam", color: "bg-pink-500/20 text-pink-300 border-pink-500/30", speechCode: "ml-IN" },
 };
 
 declare global {
@@ -33,16 +31,52 @@ function timeLabel(ts: string) {
   return new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
+function VoiceBubble({ onPlay, isPlaying }: { onPlay: () => void; isPlaying: boolean }) {
+  return (
+    <div className="flex items-center gap-2 py-1">
+      <button
+        onClick={onPlay}
+        className={`w-7 h-7 rounded-full flex items-center justify-center transition-all flex-shrink-0 ${
+          isPlaying ? "bg-white/30" : "bg-white/20 hover:bg-white/30"
+        }`}
+      >
+        {isPlaying ? (
+          <div className="flex gap-0.5 items-center h-3">
+            <div className="w-0.5 bg-white rounded-full animate-bounce h-full" style={{ animationDelay: "0ms" }} />
+            <div className="w-0.5 bg-white rounded-full animate-bounce" style={{ height: "60%", animationDelay: "150ms" }} />
+            <div className="w-0.5 bg-white rounded-full animate-bounce h-full" style={{ animationDelay: "300ms" }} />
+            <div className="w-0.5 bg-white rounded-full animate-bounce" style={{ height: "40%", animationDelay: "100ms" }} />
+            <div className="w-0.5 bg-white rounded-full animate-bounce h-full" style={{ animationDelay: "250ms" }} />
+          </div>
+        ) : (
+          <Play className="w-3 h-3 text-white fill-white" />
+        )}
+      </button>
+      <div className="flex items-center gap-0.5">
+        {Array.from({ length: 18 }).map((_, i) => (
+          <div
+            key={i}
+            className="w-0.5 rounded-full bg-white/50"
+            style={{ height: `${4 + Math.sin(i * 0.8) * 6 + Math.random() * 4}px` }}
+          />
+        ))}
+      </div>
+      <span className="text-[10px] text-white/70 flex-shrink-0">Voice</span>
+    </div>
+  );
+}
+
 export default function Chat() {
   const [input, setInput] = useState("");
   const [isRecording, setIsRecording] = useState(false);
   const [detectedLang, setDetectedLang] = useState("en");
-  const [isPlayingAudio, setIsPlayingAudio] = useState<number | null>(null);
+  const [playingId, setPlayingId] = useState<number | string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
   const recognitionRef = useRef<SpeechRecognition | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { user } = useAuth();
 
   const { data: history, isLoading } = useGetChatHistory();
   const sendMessage = useSendChatMessage();
@@ -53,6 +87,18 @@ export default function Chat() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [history]);
 
+  const playAudio = useCallback((base64: string, contentType: string, id: number | string) => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+    }
+    const audio = new Audio(`data:${contentType};base64,${base64}`);
+    audioRef.current = audio;
+    setPlayingId(id);
+    audio.onended = () => setPlayingId(null);
+    audio.onerror = () => setPlayingId(null);
+    audio.play().catch(() => setPlayingId(null));
+  }, []);
+
   const handleSend = useCallback(async (text: string, isVoice = false) => {
     if (!text.trim() || sendMessage.isPending) return;
     setInput("");
@@ -60,17 +106,15 @@ export default function Chat() {
       { data: { message: text.trim(), isVoice, language: detectedLang } },
       {
         onSuccess: (res) => {
-          setDetectedLang(res.detectedLanguage || "en");
+          const lang = res.detectedLanguage || "en";
+          setDetectedLang(lang);
           queryClient.invalidateQueries({ queryKey: getGetChatHistoryQueryKey() });
           if (isVoice) {
             tts.mutate(
-              { data: { text: res.response, language: res.detectedLanguage } },
+              { data: { text: res.response, language: lang } },
               {
                 onSuccess: (ttsRes) => {
-                  const audio = new Audio(`data:${ttsRes.contentType};base64,${ttsRes.audioBase64}`);
-                  setIsPlayingAudio(-1);
-                  audio.onended = () => setIsPlayingAudio(null);
-                  audio.play().catch(() => setIsPlayingAudio(null));
+                  playAudio(ttsRes.audioBase64, ttsRes.contentType, -1);
                 },
               }
             );
@@ -81,7 +125,7 @@ export default function Chat() {
         },
       }
     );
-  }, [sendMessage, detectedLang, queryClient, tts, toast]);
+  }, [sendMessage, detectedLang, queryClient, tts, toast, playAudio]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -100,14 +144,12 @@ export default function Chat() {
     recognitionRef.current = recognition;
     recognition.continuous = false;
     recognition.interimResults = false;
-    recognition.lang = detectedLang === "hi" ? "hi-IN" : detectedLang === "te" ? "te-IN" : detectedLang === "ta" ? "ta-IN" : detectedLang === "ml" ? "ml-IN" : "en-US";
+    recognition.lang = LANGUAGES[detectedLang]?.speechCode ?? "en-US";
     recognition.start();
     setIsRecording(true);
     recognition.onresult = (e) => {
       const transcript = e.results[0]?.[0]?.transcript ?? "";
-      if (transcript.trim()) {
-        handleSend(transcript, true);
-      }
+      if (transcript.trim()) handleSend(transcript, true);
       setIsRecording(false);
     };
     recognition.onerror = () => {
@@ -132,21 +174,18 @@ export default function Chat() {
   };
 
   const handlePlayTts = (content: string, id: number) => {
-    setIsPlayingAudio(id);
     tts.mutate(
       { data: { text: content, language: detectedLang } },
       {
-        onSuccess: (res) => {
-          const audio = new Audio(`data:${res.contentType};base64,${res.audioBase64}`);
-          audio.onended = () => setIsPlayingAudio(null);
-          audio.play().catch(() => setIsPlayingAudio(null));
-        },
-        onError: () => setIsPlayingAudio(null),
+        onSuccess: (res) => playAudio(res.audioBase64, res.contentType, id),
+        onError: () => setPlayingId(null),
       }
     );
+    setPlayingId(id);
   };
 
-  const langMeta = LANGUAGE_LABELS[detectedLang] ?? LANGUAGE_LABELS.en;
+  const langMeta = LANGUAGES[detectedLang] ?? LANGUAGES.en;
+  const userInitials = [user?.firstName, user?.lastName].filter(Boolean).join(" ").split(" ").map((n: string) => n[0]).join("").toUpperCase().slice(0, 2) || "U";
 
   return (
     <div className="flex flex-col h-full">
@@ -165,8 +204,8 @@ export default function Chat() {
         <div className="flex items-center gap-2">
           <span
             data-testid="badge-language"
-            className={`text-[10px] font-semibold px-2.5 py-1 rounded-full border ${langMeta.color}`}
-            title={`Detected: ${LANG_FULL[detectedLang]}`}
+            className={`text-[10px] font-semibold px-2.5 py-1 rounded-full border cursor-default ${langMeta.color}`}
+            title={`Detected: ${langMeta.full}`}
           >
             {langMeta.label}
           </span>
@@ -194,13 +233,12 @@ export default function Chat() {
             </div>
             <h2 className="text-lg font-semibold text-foreground mb-2">Welcome to HealthMate AI</h2>
             <p className="text-sm text-muted-foreground max-w-sm leading-relaxed">
-              Ask health questions in English, Hindi, Telugu, Tamil, or Malayalam. Use the microphone for voice interaction.
+              Ask health questions in English, Hindi, Telugu, Tamil, Kannada, or Malayalam — use the mic for voice interaction.
             </p>
             <div className="mt-6 grid grid-cols-1 gap-2 w-full max-w-sm">
               {["What are the symptoms of dehydration?", "How can I improve my sleep quality?", "Tips for managing stress naturally"].map(q => (
                 <button
                   key={q}
-                  data-testid={`button-suggestion-${q.slice(0, 10)}`}
                   onClick={() => handleSend(q, false)}
                   className="text-left text-xs text-muted-foreground px-4 py-3 rounded-xl glass hover:bg-white/8 transition-colors border border-white/5"
                 >
@@ -213,33 +251,50 @@ export default function Chat() {
           <>
             {history.map((msg) => {
               const isUser = msg.role === "user";
+              const isVoiceMsg = msg.isVoice;
               return (
                 <div key={msg.id} data-testid={`message-${msg.id}`}
                   className={`flex gap-3 ${isUser ? "flex-row-reverse" : "flex-row"}`}>
                   <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 mt-1 ${
                     isUser ? "gradient-purple-blue" : "bg-white/8 border border-white/10"
                   }`}>
-                    {isUser ? <User className="w-3.5 h-3.5 text-white" /> : <Bot className="w-3.5 h-3.5 text-blue-300" />}
+                    {isUser ? (
+                      <span className="text-[10px] font-bold text-white">{userInitials}</span>
+                    ) : (
+                      <Bot className="w-3.5 h-3.5 text-blue-300" />
+                    )}
                   </div>
                   <div className={`max-w-[75%] ${isUser ? "items-end" : "items-start"} flex flex-col gap-1`}>
-                    <div className={`px-4 py-3 rounded-2xl text-sm leading-relaxed ${
-                      isUser
-                        ? "gradient-purple-blue text-white rounded-tr-sm"
-                        : "glass text-foreground rounded-tl-sm"
-                    }`}>
-                      {msg.content}
-                    </div>
+                    {/* Voice bubble for voice messages */}
+                    {isVoiceMsg && isUser ? (
+                      <div className="gradient-purple-blue rounded-2xl rounded-tr-sm px-4 py-2.5">
+                        <VoiceBubble
+                          onPlay={() => {
+                            tts.mutate(
+                              { data: { text: msg.content, language: detectedLang } },
+                              { onSuccess: (res) => playAudio(res.audioBase64, res.contentType, msg.id) }
+                            );
+                          }}
+                          isPlaying={playingId === msg.id}
+                        />
+                      </div>
+                    ) : (
+                      <div className={`px-4 py-3 rounded-2xl text-sm leading-relaxed ${
+                        isUser
+                          ? "gradient-purple-blue text-white rounded-tr-sm"
+                          : "glass text-foreground rounded-tl-sm"
+                      }`}>
+                        {msg.content}
+                      </div>
+                    )}
                     <div className={`flex items-center gap-2 ${isUser ? "flex-row-reverse" : "flex-row"}`}>
                       <span className="text-[10px] text-muted-foreground/60">{timeLabel(msg.timestamp)}</span>
-                      {msg.isVoice && (
-                        <span className="text-[10px] text-purple-400/70">voice</span>
-                      )}
                       {!isUser && (
                         <button
                           data-testid={`button-tts-${msg.id}`}
                           onClick={() => handlePlayTts(msg.content, msg.id)}
                           className={`p-1 rounded-md transition-colors ${
-                            isPlayingAudio === msg.id ? "text-purple-400" : "text-muted-foreground/40 hover:text-muted-foreground"
+                            playingId === msg.id ? "text-purple-400" : "text-muted-foreground/40 hover:text-muted-foreground"
                           }`}
                           title="Play response"
                         >
@@ -272,10 +327,21 @@ export default function Chat() {
 
       {/* Input Area */}
       <div className="px-6 py-4 border-t border-white/5" style={{ background: "rgba(10,12,22,0.8)", backdropFilter: "blur(12px)" }}>
+        {isRecording && (
+          <div className="flex items-center gap-2 mb-3 px-4 py-2 glass rounded-xl">
+            <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+            <span className="text-xs text-muted-foreground">Listening in {langMeta.full}... Speak now</span>
+            <div className="flex gap-0.5 items-center ml-auto">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i} className="w-0.5 bg-red-400 rounded-full animate-bounce"
+                  style={{ height: `${6 + Math.random() * 10}px`, animationDelay: `${i * 80}ms` }} />
+              ))}
+            </div>
+          </div>
+        )}
         <div className="flex items-end gap-3">
           <div className="flex-1 glass rounded-2xl px-4 py-3 flex items-end gap-3">
             <textarea
-              ref={inputRef}
               data-testid="input-chat-message"
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -295,16 +361,17 @@ export default function Chat() {
             </button>
           </div>
 
-          {/* Mic Button */}
+          {/* Floating Mic Button */}
           <button
             data-testid="button-voice-input"
             onClick={isRecording ? stopVoice : startVoice}
             className={`w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 transition-all duration-200 ${
               isRecording
-                ? "bg-red-500 glow-purple scale-105 animate-pulse"
+                ? "bg-red-500 scale-105"
                 : "gradient-purple-blue glow-purple hover:opacity-90"
             }`}
             title={isRecording ? "Stop recording" : "Start voice input"}
+            style={isRecording ? { boxShadow: "0 0 20px rgba(239,68,68,0.4)" } : undefined}
           >
             {isRecording ? <MicOff className="w-5 h-5 text-white" /> : <Mic className="w-5 h-5 text-white" />}
           </button>

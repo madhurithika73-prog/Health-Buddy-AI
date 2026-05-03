@@ -1,14 +1,20 @@
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, MessageSquare, Bell, Activity } from "lucide-react";
+import { LayoutDashboard, MessageSquare, Bell, Activity, User } from "lucide-react";
+import { useAuth } from "@workspace/replit-auth-web";
 
 const navItems = [
   { href: "/", icon: LayoutDashboard, label: "Dashboard" },
   { href: "/chat", icon: MessageSquare, label: "AI Chat" },
   { href: "/reminders", icon: Bell, label: "Reminders" },
+  { href: "/profile", icon: User, label: "Profile" },
 ];
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
+  const { user } = useAuth();
+
+  const fullName = [user?.firstName, user?.lastName].filter(Boolean).join(" ") || "User";
+  const initials = fullName.split(" ").map((n: string) => n[0]).join("").toUpperCase().slice(0, 2);
 
   return (
     <div className="flex h-screen bg-background overflow-hidden">
@@ -42,7 +48,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                       : "text-muted-foreground hover:text-foreground hover:bg-white/5"
                   }`}
                 >
-                  <Icon className={`w-4.5 h-4.5 flex-shrink-0 ${isActive ? "text-white" : "text-muted-foreground group-hover:text-foreground"}`} style={{ width: '18px', height: '18px' }} />
+                  <Icon
+                    className={`flex-shrink-0 ${isActive ? "text-white" : "text-muted-foreground group-hover:text-foreground"}`}
+                    style={{ width: '18px', height: '18px' }}
+                  />
                   <span className="text-sm font-medium">{label}</span>
                   {isActive && (
                     <div className="ml-auto w-1.5 h-1.5 rounded-full bg-white/70" />
@@ -53,11 +62,28 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           })}
         </nav>
 
-        {/* Footer */}
-        <div className="px-4 py-4 border-t border-white/5">
-          <div className="glass rounded-xl px-3 py-3">
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
-              HealthMate AI provides general health guidance only. Always consult a qualified healthcare professional for medical advice.
+        {/* User footer */}
+        <div className="px-4 py-4 border-t border-white/5 space-y-3">
+          {user && (
+            <Link href="/profile">
+              <div className="flex items-center gap-2.5 p-2.5 rounded-xl hover:bg-white/5 transition-colors cursor-pointer">
+                <div className="w-8 h-8 rounded-full gradient-purple-blue flex items-center justify-center flex-shrink-0">
+                  {user.profileImageUrl ? (
+                    <img src={user.profileImageUrl} alt={fullName} className="w-full h-full rounded-full object-cover" />
+                  ) : (
+                    <span className="text-xs font-bold text-white">{initials}</span>
+                  )}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-medium text-foreground truncate">{fullName}</p>
+                  <p className="text-[10px] text-muted-foreground truncate">{user.email ?? "Signed in"}</p>
+                </div>
+              </div>
+            </Link>
+          )}
+          <div className="glass rounded-xl px-3 py-2.5">
+            <p className="text-[10px] text-muted-foreground/70 leading-relaxed">
+              Not a substitute for professional medical advice.
             </p>
           </div>
         </div>

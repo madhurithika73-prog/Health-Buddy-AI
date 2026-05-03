@@ -1,0 +1,109 @@
+Create a premium, modern AI healthcare web application called "HealthMate AI".
+
+Core Features:
+
+AI-powered Medical Reminder System
+Smart medication scheduling based on user input
+AI-based suggestions (timing, frequency, consistency)
+Smart notifications and optional voice alerts
+Tracks missed doses and sends follow-ups
+Stores user-specific reminder data securely
+AI Medical Chatbot with Fully Automatic Voice Assistant
+Provides general medical guidance and health tips (non-diagnostic)
+Handles symptom-based queries safely
+
+🔊 Voice Assistant Behavior (STRICT ENFORCEMENT):
+
+INPUT TYPES:
+
+Supports both text and voice input
+
+━━━━━━━━━━━━━━━━━━━━━━━
+🎙️ VOICE INPUT FLOW (MANDATORY AUTO VOICE OUTPUT)
+━━━━━━━━━━━━━━━━━━━━━━━
+
+When the user sends a voice message:
+
+→ Convert speech to text
+→ Detect user language automatically
+
+→ Generate response with these STRICT RULES:
+✔ Must be in the same language
+✔ Must use the correct native script only
+✔ ❌ Hindi MUST be in Devanagari script (हिंदी)
+✔ ❌ Do NOT use English letters for Hindi (no “namaste”)
+✔ ❌ No transliteration
+✔ ❌ No mixing English words
+
+→ Convert response into speech
+
+→ 🚨 IMPORTANT RULE:
+The system must automatically return a voice message response
+✔ No button click required
+✔ No “play voice” option needed
+✔ No text-only response
+
+→ Output must behave like a real voice assistant (instant reply)
+
+━━━━━━━━━━━━━━━━━━━━━━━
+🧠 SPECIAL CASE BEHAVIOR
+━━━━━━━━━━━━━━━━━━━━━━━
+
+If user says (any language):
+
+“I’m not feeling well”
+“मुझे ठीक नहीं लग रहा है”
+
+→ System must:
+✔ Immediately generate a voice response
+✔ Provide simple, safe health guidance
+✔ No delay
+✔ No text-only reply
+
+━━━━━━━━━━━━━━━━━━━━━━━
+⌨️ TEXT INPUT FLOW
+━━━━━━━━━━━━━━━━━━━━━━━
+
+When user sends text input:
+
+→ Respond in text format only
+→ Maintain same language and same script
+→ Example:
+
+Hindi input → Hindi (Devanagari) output
+No English mixing
+
+━━━━━━━━━━━━━━━━━━━━━━━
+🌍 Supported Languages
+━━━━━━━━━━━━━━━━━━━━━━━
+
+English
+Hindi (Devanagari script ONLY)
+Telugu (తెలుగు script)
+Tamil (தமிழ் script)
+Kannada (ಕನ್ನಡ script)
+Malayalam (മലയാളം script)
+
+━━━━━━━━━━━━━━━━━━━━━━━
+🔐 Authentication & Privacy
+━━━━━━━━━━━━━━━━━━━━━━━
+
+User login/signup system
+JWT-based authentication
+Secure API key storage (environment variables)
+Protect chat history and medical data
+
+━━━━━━━━━━━━━━━━━━━━━━━
+🎨 UI/UX Requirements
+━━━━━━━━━━━━━━━━━━━━━━━
+
+Dark theme + glassmorphism
+Smooth purple-blue gradients
+Clean, premium layout
+
+Key UI Elements:
+
+Floating microphone button
+Chat UI with voice message bubbles
+Auto language detection badge
+Reminder timeline

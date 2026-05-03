@@ -342,7 +342,6 @@ export default function Chat() {
               const isUser = msg.role === "user";
               const isVoiceMsg = msg.isVoice;
               const msgLang = (msg.detectedLanguage as string) ?? "en";
-              const voiceOnly = isVoiceMsg && !isNonLatinScript(msg.content);
               return (
                 <div
                   key={msg.id}
@@ -362,20 +361,12 @@ export default function Chat() {
                     )}
                   </div>
                   <div className={`max-w-[75%] flex flex-col gap-1 ${isUser ? "items-end" : "items-start"}`}>
-                    {voiceOnly && isUser ? (
+                    {isVoiceMsg && isUser ? (
                       <div className="gradient-purple-blue rounded-2xl rounded-tr-sm px-4 py-2.5">
-                        <VoiceBubble
-                          onPlay={() => {
-                            tts.mutate(
-                              { data: { text: msg.content, language: msgLang } },
-                              {
-                                onSuccess: (res) =>
-                                  playAudio(res.audioBase64, res.contentType, msg.id),
-                              }
-                            );
-                          }}
-                          isPlaying={playingId === msg.id}
-                        />
+                        <div className="flex items-center gap-2 py-0.5">
+                          <WaveformBars count={18} animated={playingId === msg.id} />
+                          <span className="text-[10px] text-white/60 flex-shrink-0 ml-1">Voice</span>
+                        </div>
                       </div>
                     ) : (
                       <div

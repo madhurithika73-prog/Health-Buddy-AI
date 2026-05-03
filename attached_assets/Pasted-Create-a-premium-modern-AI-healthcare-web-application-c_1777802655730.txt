@@ -1,0 +1,118 @@
+Create a premium, modern AI healthcare web application called "HealthMate AI".
+
+Core Features:
+
+AI-powered Medical Reminder System
+Smart medication scheduling based on user input
+AI-based suggestions (timing, frequency, consistency)
+Smart notifications and optional voice alerts
+Tracks missed doses and sends follow-ups
+Stores user-specific reminder data securely
+AI Medical Chatbot with Integrated Voice Assistant
+Provides general medical guidance and health tips (non-diagnostic)
+Handles symptom-based queries safely
+
+🔊 Voice Assistant Behavior (STRICT & NATURAL):
+
+INPUT TYPES:
+
+Supports both text and voice input
+
+VOICE INPUT FLOW (AUTO VOICE RESPONSE):
+
+When the user sends a voice message:
+→ Convert speech to text
+→ Automatically detect the exact user language (Hindi, Telugu, Tamil, Kannada, Malayalam, English, etc.)
+→ Process the query using AI
+→ Generate the response in the same language only
+→ ❗ DO NOT translate into English
+→ ❗ DO NOT mix languages
+→ Convert response into speech
+→ Automatically return a voice note response (no text, no extra button click required)
+Example Behavior:
+If user says in Hindi: “मुझे ठीक नहीं लग रहा है”
+→ System must respond in Hindi voice output only, not English
+For health expressions like:
+“I’m not feeling well” / “मुझे ठीक नहीं लग रहा”
+→ Immediately generate a voice response with basic guidance
+→ No delay, no text-only reply
+
+TEXT INPUT FLOW:
+
+When the user sends a text message:
+→ Process normally
+→ Respond in text format only
+→ Maintain the same language as the user’s text
+
+🌍 Supported Languages:
+
+English
+Hindi
+Telugu
+Tamil
+Kannada
+Malayalam
+(Extendable)
+
+🔐 Authentication & Privacy:
+
+User login/signup system
+Secure API key handling using environment variables
+JWT-based authentication
+Protect user medical data and chat history
+
+UI/UX Requirements:
+
+Dark theme with glassmorphism design
+Smooth gradient accents (purple to blue)
+Clean, minimal layout (no clutter)
+
+Dashboard Layout:
+
+Sidebar: Dashboard, Chat, Reminders, Profile
+Main panel for active module
+
+Key UI Elements:
+
+Floating microphone button (always visible)
+Chat UI with voice message bubbles (like WhatsApp)
+Language auto-detect badge
+Reminder timeline visualization
+
+Frontend:
+
+React + Tailwind CSS
+
+Backend:
+
+Node.js + Express
+
+Database:
+
+MongoDB
+
+AI & Voice Integration:
+
+OpenAI API for chatbot
+Google Speech-to-Text for voice input
+Google Text-to-Speech for voice output
+
+Logic Flow:
+
+Detect input type (voice/text)
+
+IF VOICE INPUT:
+→ Speech-to-text
+→ Language detection
+→ AI response generation (same language strictly)
+→ Text-to-speech
+→ Return voice note automatically
+
+IF TEXT INPUT:
+→ AI response generation
+→ Return text only
+
+Safety:
+
+Include disclaimer:
+"This assistant provides general guidance and is not a substitute for professional medical advice."

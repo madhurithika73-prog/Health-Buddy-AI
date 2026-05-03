@@ -3,13 +3,19 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: HealthMate AI API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: reminders
+    description: Medication reminder operations
+  - name: chat
+    description: AI chatbot operations
+  - name: dashboard
+    description: Dashboard summary operations
 paths:
   /healthz:
     get:
@@ -24,6 +30,228 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /reminders:
+    get:
+      operationId: listReminders
+      tags: [reminders]
+      summary: List all reminders
+      responses:
+        "200":
+          description: List of reminders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Reminder"
+    post:
+      operationId: createReminder
+      tags: [reminders]
+      summary: Create a new medication reminder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReminderBody"
+      responses:
+        "201":
+          description: Created reminder
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reminder"
+
+  /reminders/{id}:
+    get:
+      operationId: getReminder
+      tags: [reminders]
+      summary: Get a reminder by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Reminder details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reminder"
+    put:
+      operationId: updateReminder
+      tags: [reminders]
+      summary: Update a reminder
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateReminderBody"
+      responses:
+        "200":
+          description: Updated reminder
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reminder"
+    delete:
+      operationId: deleteReminder
+      tags: [reminders]
+      summary: Delete a reminder
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /reminders/{id}/taken:
+    post:
+      operationId: markReminderTaken
+      tags: [reminders]
+      summary: Mark a dose as taken
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated reminder
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reminder"
+
+  /reminders/{id}/missed:
+    post:
+      operationId: markReminderMissed
+      tags: [reminders]
+      summary: Mark a dose as missed
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated reminder
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reminder"
+
+  /chat/message:
+    post:
+      operationId: sendChatMessage
+      tags: [chat]
+      summary: Send a message to the AI health chatbot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatMessageBody"
+      responses:
+        "200":
+          description: AI response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatResponse"
+
+  /chat/history:
+    get:
+      operationId: getChatHistory
+      tags: [chat]
+      summary: Get chat history
+      responses:
+        "200":
+          description: List of chat messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatMessage"
+    delete:
+      operationId: clearChatHistory
+      tags: [chat]
+      summary: Clear all chat history
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /chat/tts:
+    post:
+      operationId: textToSpeech
+      tags: [chat]
+      summary: Convert text to speech audio (base64 encoded)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TtsBody"
+      responses:
+        "200":
+          description: Audio data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TtsResponse"
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get dashboard summary with stats
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/activity:
+    get:
+      operationId: getRecentActivity
+      tags: [dashboard]
+      summary: Get recent activity feed
+      responses:
+        "200":
+          description: Recent activity
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityItem"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +262,234 @@ components:
       required:
         - status
 
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required:
+        - success
+
+    Reminder:
+      type: object
+      properties:
+        id:
+          type: integer
+        medicationName:
+          type: string
+        dosage:
+          type: string
+        frequency:
+          type: string
+          enum: [once_daily, twice_daily, three_times_daily, weekly, as_needed]
+        scheduledTimes:
+          type: array
+          items:
+            type: string
+        instructions:
+          type: string
+        status:
+          type: string
+          enum: [active, taken, missed, paused]
+        lastTaken:
+          type: string
+          nullable: true
+        missedCount:
+          type: integer
+        takenCount:
+          type: integer
+        aiSuggestion:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - medicationName
+        - dosage
+        - frequency
+        - scheduledTimes
+        - status
+        - missedCount
+        - takenCount
+        - createdAt
+        - updatedAt
+
+    CreateReminderBody:
+      type: object
+      properties:
+        medicationName:
+          type: string
+        dosage:
+          type: string
+        frequency:
+          type: string
+          enum: [once_daily, twice_daily, three_times_daily, weekly, as_needed]
+        scheduledTimes:
+          type: array
+          items:
+            type: string
+        instructions:
+          type: string
+      required:
+        - medicationName
+        - dosage
+        - frequency
+        - scheduledTimes
+
+    UpdateReminderBody:
+      type: object
+      properties:
+        medicationName:
+          type: string
+        dosage:
+          type: string
+        frequency:
+          type: string
+          enum: [once_daily, twice_daily, three_times_daily, weekly, as_needed]
+        scheduledTimes:
+          type: array
+          items:
+            type: string
+        instructions:
+          type: string
+        status:
+          type: string
+          enum: [active, taken, missed, paused]
+
+    ChatMessageBody:
+      type: object
+      properties:
+        message:
+          type: string
+        language:
+          type: string
+          description: Detected language code (en, hi, te, ta, ml)
+        isVoice:
+          type: boolean
+          description: Whether the input came from voice
+        sessionId:
+          type: string
+      required:
+        - message
+
+    ChatResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        message:
+          type: string
+        response:
+          type: string
+        detectedLanguage:
+          type: string
+        isVoice:
+          type: boolean
+        timestamp:
+          type: string
+      required:
+        - id
+        - message
+        - response
+        - detectedLanguage
+        - isVoice
+        - timestamp
+
+    ChatMessage:
+      type: object
+      properties:
+        id:
+          type: integer
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+        detectedLanguage:
+          type: string
+        isVoice:
+          type: boolean
+        timestamp:
+          type: string
+      required:
+        - id
+        - role
+        - content
+        - detectedLanguage
+        - isVoice
+        - timestamp
+
+    TtsBody:
+      type: object
+      properties:
+        text:
+          type: string
+        language:
+          type: string
+      required:
+        - text
+
+    TtsResponse:
+      type: object
+      properties:
+        audioBase64:
+          type: string
+        contentType:
+          type: string
+      required:
+        - audioBase64
+        - contentType
+
+    DashboardSummary:
+      type: object
+      properties:
+        totalReminders:
+          type: integer
+        activeReminders:
+          type: integer
+        takenToday:
+          type: integer
+        missedToday:
+          type: integer
+        adherenceRate:
+          type: number
+        totalChats:
+          type: integer
+        upcomingReminders:
+          type: array
+          items:
+            $ref: "#/components/schemas/Reminder"
+      required:
+        - totalReminders
+        - activeReminders
+        - takenToday
+        - missedToday
+        - adherenceRate
+        - totalChats
+        - upcomingReminders
+
+    ActivityItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [reminder_taken, reminder_missed, reminder_created, chat_session, reminder_updated]
+        description:
+          type: string
+        timestamp:
+          type: string
+        metadata:
+          type: object
+          nullable: true
+      required:
+        - id
+        - type
+        - description
+        - timestamp

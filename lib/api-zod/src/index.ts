@@ -1,2 +1,20 @@
 export * from "./generated/api";
-export * from "./generated/types";
+export type {
+  ActivityItem,
+  ActivityItemMetadata,
+  ActivityItemType,
+  ChatMessage,
+  ChatMessageBody,
+  ChatMessageRole,
+  ChatResponse,
+  DashboardSummary,
+  HealthStatus,
+  Reminder,
+  ReminderFrequency,
+  ReminderStatus,
+  SuccessResponse,
+  TtsBody,
+  TtsResponse,
+  UpdateReminderBodyFrequency,
+  UpdateReminderBodyStatus,
+} from "./generated/types";

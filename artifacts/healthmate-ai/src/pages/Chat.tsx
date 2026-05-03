@@ -25,6 +25,10 @@ function getBrowserLangCode(): string {
   return LANG_META[nav] ? nav : "en";
 }
 
+function isNonLatinScript(text: string) {
+  return /[\u0900-\u0E7F]/.test(text);
+}
+
 declare global {
   interface Window {
     SpeechRecognition: typeof SpeechRecognition;
@@ -197,7 +201,7 @@ export default function Chat() {
     recognitionRef.current = recognition;
     recognition.continuous = false;
     recognition.interimResults = false;
-    recognition.lang = LANG_META[detectedLang]?.speechCode ?? "en-US";
+    recognition.lang = "en-US";
     recognition.start();
     setIsRecording(true);
 
@@ -338,6 +342,7 @@ export default function Chat() {
               const isUser = msg.role === "user";
               const isVoiceMsg = msg.isVoice;
               const msgLang = (msg.detectedLanguage as string) ?? "en";
+              const voiceOnly = isVoiceMsg && !isNonLatinScript(msg.content);
               return (
                 <div
                   key={msg.id}
@@ -357,7 +362,7 @@ export default function Chat() {
                     )}
                   </div>
                   <div className={`max-w-[75%] flex flex-col gap-1 ${isUser ? "items-end" : "items-start"}`}>
-                    {isVoiceMsg && isUser ? (
+                    {voiceOnly && isUser ? (
                       <div className="gradient-purple-blue rounded-2xl rounded-tr-sm px-4 py-2.5">
                         <VoiceBubble
                           onPlay={() => {

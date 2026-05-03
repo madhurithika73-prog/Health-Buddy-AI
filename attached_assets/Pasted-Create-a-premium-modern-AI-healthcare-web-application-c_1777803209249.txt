@@ -1,0 +1,127 @@
+Create a premium, modern AI healthcare web application called "HealthMate AI".
+
+Core Features:
+
+AI-powered Medical Reminder System
+Smart medication scheduling based on user input
+AI-based suggestions (timing, frequency, consistency)
+Smart notifications and optional voice alerts
+Tracks missed doses and sends follow-ups
+Stores user-specific reminder data securely
+AI Medical Chatbot with Integrated Voice Assistant
+Provides general medical guidance and health tips (non-diagnostic)
+Handles symptom-based queries safely
+
+🔊 Voice Assistant Behavior (STRICT & NATURAL):
+
+INPUT TYPES:
+
+Supports both text and voice input
+
+VOICE INPUT FLOW (AUTO VOICE RESPONSE):
+
+When the user sends a voice message:
+→ Convert speech to text
+→ Automatically detect the exact user language (Hindi, Telugu, Tamil, Kannada, Malayalam, English, etc.)
+→ Process the query using AI
+→ Generate the response in the same language ONLY
+→ ❗ Output must be in the native script of that language
+Hindi → Devanagari script (e.g., “नमस्ते”)
+Telugu → తెలుగు script
+Tamil → தமிழ் script
+Kannada → ಕನ್ನಡ script
+Malayalam → മലയാളം script
+→ ❗ DO NOT use English letters for non-English languages
+→ ❗ DO NOT transliterate (e.g., “namaste”)
+→ Convert response into speech
+→ Automatically return a voice note response (no text, no button click required)
+Example Behavior:
+If user says in Hindi: “मुझे ठीक नहीं लग रहा है”
+→ Response must be:
+Spoken in Hindi
+Generated in Hindi script only (Devanagari)
+No English words or letters
+For health expressions like:
+“मुझे ठीक नहीं लग रहा” / “I’m not feeling well”
+→ Immediately generate a voice response with basic guidance
+→ No delay, no text-only reply
+
+TEXT INPUT FLOW:
+
+When the user sends a text message:
+→ Process normally
+→ Respond in text format only
+→ Maintain same language AND same script as user input
+
+🌍 Supported Languages:
+
+English
+Hindi (Devanagari script)
+Telugu (Telugu script)
+Tamil (Tamil script)
+Kannada (Kannada script)
+Malayalam (Malayalam script)
+(Extendable)
+
+🔐 Authentication & Privacy:
+
+User login/signup system
+Secure API key handling using environment variables
+JWT-based authentication
+Protect user medical data and chat history
+
+UI/UX Requirements:
+
+Dark theme with glassmorphism design
+Smooth gradient accents (purple to blue)
+Clean, minimal layout
+
+Dashboard Layout:
+
+Sidebar: Dashboard, Chat, Reminders, Profile
+Main panel for active module
+
+Key UI Elements:
+
+Floating microphone button
+Chat UI with voice message bubbles
+Language auto-detect badge
+Reminder timeline visualization
+
+Frontend:
+
+React + Tailwind CSS
+
+Backend:
+
+Node.js + Express
+
+Database:
+
+MongoDB
+
+AI & Voice Integration:
+
+OpenAI API for chatbot
+Google Speech-to-Text for voice input
+Google Text-to-Speech for voice output
+
+Logic Flow:
+
+Detect input type (voice/text)
+
+IF VOICE INPUT:
+→ Speech-to-text
+→ Language detection
+→ AI response generation (same language + native script strictly)
+→ Text-to-speech
+→ Return voice note automatically
+
+IF TEXT INPUT:
+→ AI response generation
+→ Return text only (same language + script)
+
+Safety:
+
+Include disclaimer:
+"This assistant provides general guidance and is not a substitute for professional medical advice."
